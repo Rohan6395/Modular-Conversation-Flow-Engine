@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Module {
+  id        String     @id @default(uuid())
+  name      String
+  questions Question[]
+
+  // 🔥 ADD THIS (reverse relation)
+  userStates  UserState[]
+  optionsNext Option[]    @relation("OptionNextModule")
+}
+
+model Question {
+  id           String  @id @default(uuid())
+  text         String
+  moduleId     String
+  isCheckpoint Boolean @default(false)
+
+  module  Module   @relation(fields: [moduleId], references: [id])
+  options Option[] @relation("QuestionOptions")
+
+  // 🔥 ADD THIS
+  userStates  UserState[]
+  histories   UserHistory[]
+  nextOptions Option[]      @relation("OptionNextQuestion")
+}
+
+model Option {
+  id             String  @id @default(uuid())
+  text           String
+  questionId     String
+  nextQuestionId String?
+  nextModuleId   String?
+
+  question     Question      @relation("QuestionOptions", fields: [questionId], references: [id])
+  nextQuestion Question?     @relation("OptionNextQuestion", fields: [nextQuestionId], references: [id])
+  nextModule   Module?       @relation("OptionNextModule", fields: [nextModuleId], references: [id])
+  histories    UserHistory[]
+}
+
+model UserState {
+  id                String  @id @default(uuid())
+  userId            String  @unique
+  currentModuleId   String?
+  currentQuestionId String?
+
+  currentModule   Module?   @relation(fields: [currentModuleId], references: [id])
+  currentQuestion Question? @relation(fields: [currentQuestionId], references: [id])
+
+  histories UserHistory[]
+}
+
+model UserHistory {
+  id          String   @id @default(uuid())
+  userStateId String?
+  questionId  String?
+  optionId    String?
+  createdAt   DateTime @default(now())
+
+  userState UserState? @relation(fields: [userStateId], references: [id])
+  question  Question?  @relation(fields: [questionId], references: [id])
+  option    Option?    @relation(fields: [optionId], references: [id])
+}
